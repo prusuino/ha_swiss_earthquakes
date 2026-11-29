@@ -15,6 +15,9 @@ from .localization import magnitude_scale, t
 
 ATTRIBUTION = "Data: Swiss Seismological Service SED, ETH Zurich"
 
+# Read-only entities fed by the entry's coordinator: nothing to limit.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -36,7 +39,7 @@ def _latest(quakes: list[dict]) -> dict | None:
 class SedEarthquakeCountSensor(CoordinatorEntity[SedEarthquakesCoordinator], SensorEntity):
     """Number of earthquakes currently recorded within the configured radius/time window."""
 
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:vibrate"
@@ -83,7 +86,7 @@ class SedLatestEarthquakeSensor(CoordinatorEntity[SedEarthquakesCoordinator], Se
     magnitude as the previous one. Details as attributes.
     """
 
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:clock-alert-outline"
@@ -139,7 +142,7 @@ class SedLatestEarthquakeSummarySensor(
     would not change this state.
     """
 
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
     _attr_icon = "mdi:map-marker-alert"
 

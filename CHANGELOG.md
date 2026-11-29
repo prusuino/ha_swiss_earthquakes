@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Quality scale Silver.** The test suite now covers the whole integration (a complete entry from setup to unload, the three sensors, the map markers with revisions, expiry and the migration of older markers, the reconfigure dialog, certificate and connection errors, the condition, and the diagnostics download): 99 % of statements and branches, and the test workflow fails below 95 %. The entities declare `has_entity_name` and `PARALLEL_UPDATES`; the manifest declares the **silver** tier. Entity ids stay as they are. Entity names stay as they are on Home Assistant 2026.10 and newer; on an older version the device name is now put in front of the name of the three sensors. Map markers keep their name on every version.
+
 ## 1.9.5 — 2026-11-24
 
 - **Diagnostics without distances.** The diagnostics download no longer contains distances: the state of the map markers (their distance from the home zone), distance sensors and every distance field are redacted, like the coordinates already were. The points they lead to are public, so a handful of distances was enough to work out where they were measured from. If you posted a diagnostics file publicly, consider removing it.
