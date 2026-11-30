@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The dashboard updates itself.** The dashboard strategy file is now served so that the browser asks Home Assistant on every page load whether it has changed: it keeps its copy while nothing is new and fetches the new file right after an update of the integration, instead of showing an old dashboard for hours or days. The resource URL needs no `?v=…`; existing resource entries keep working.
+
 ## 1.10.0 — 2026-11-29
 
 - **Quality scale Silver.** The test suite now covers the whole integration (a complete entry from setup to unload, the three sensors, the map markers with revisions, expiry and the migration of older markers, the reconfigure dialog, certificate and connection errors, the condition, and the diagnostics download): 99 % of statements and branches, and the test workflow fails below 95 %. The entities declare `has_entity_name` and `PARALLEL_UPDATES`; the manifest declares the **silver** tier. Entity ids stay as they are. Entity names stay as they are on Home Assistant 2026.10 and newer; on an older version the device name is now put in front of the name of the three sensors. Map markers keep their name on every version.

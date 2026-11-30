@@ -10,12 +10,13 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.sed_earthquakes.const import DOMAIN, FDSN_URL, VERSION
 from custom_components.sed_earthquakes.device import display_radius
-from custom_components.sed_earthquakes.frontend import FRONTEND_URL_BASE, async_serve_frontend
+from custom_components.sed_earthquakes.frontend import FRONTEND_URL_BASE, STRATEGY_URL, async_serve_frontend
 from custom_components.sed_earthquakes.geo_location import (
     SedEarthquakeEvent,
     _async_remove_marker,
@@ -254,12 +255,22 @@ async def test_setup_is_retried_while_the_service_is_down(hass: HomeAssistant, e
 
 
 async def test_dashboard_file_is_served_once() -> None:
-    register = AsyncMock()
-    hass = SimpleNamespace(data={}, http=SimpleNamespace(async_register_static_paths=register))
+    hass = SimpleNamespace(data={})
+    with patch("custom_components.sed_earthquakes.frontend.async_serve_files", AsyncMock()) as serve:
+        await async_serve_frontend(hass)
+        await async_serve_frontend(hass)
+    serve.assert_awaited_once()
+    assert serve.await_args.args[1] == FRONTEND_URL_BASE
+
+
+async def test_dashboard_file_is_checked_on_every_page_load(hass: HomeAssistant, hass_client_no_auth) -> None:
+    assert await async_setup_component(hass, "http", {})
     await async_serve_frontend(hass)
-    await async_serve_frontend(hass)
-    register.assert_awaited_once()
-    assert register.await_args.args[0][0].url_path == FRONTEND_URL_BASE
+    client = await hass_client_no_auth()
+    response = await client.get(STRATEGY_URL)
+    assert response.status == 200
+    assert response.headers["Cache-Control"] == "no-cache"
+    assert "swiss-earthquakes" in await response.text()
 
 
 def test_radius_in_names() -> None:
