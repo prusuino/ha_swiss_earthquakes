@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.1 — 2026-11-30
 
 - **The dashboard updates itself.** The dashboard strategy file is now served so that the browser asks Home Assistant on every page load whether it has changed: it keeps its copy while nothing is new and fetches the new file right after an update of the integration, instead of showing an old dashboard for hours or days. The resource URL needs no `?v=…`; existing resource entries keep working.
 
