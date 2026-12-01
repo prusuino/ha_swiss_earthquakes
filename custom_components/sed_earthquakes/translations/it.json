@@ -36,6 +36,19 @@
       "reconfigure_successful": "La voce è stata aggiornata e l'integrazione ricaricata."
     }
   },
+  "entity": {
+    "sensor": {
+      "count": {
+        "name": "Numero di terremoti"
+      },
+      "latest": {
+        "name": "Ultimo terremoto"
+      },
+      "latest_summary": {
+        "name": "Ultimo terremoto (riepilogo)"
+      }
+    }
+  },
   "exceptions": {
     "certificate": {
       "message": "Il servizio del SED su {host} rifiuta la connessione perché il suo certificato TLS non è valido ({error}). Deve risolverlo il gestore del servizio; Home Assistant continua a riprovare."

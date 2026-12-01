@@ -25,7 +25,7 @@ rules:
   entity-unique-id: done
   has-entity-name:
     status: done
-    comment: Entities use has_entity_name; the name is the device name followed by the entity name. Map markers have no device and keep their own name.
+    comment: Entities use has_entity_name; the sensors have a translation key and their name is the device name followed by the entity name. Map markers have no device and keep their own name.
   runtime-data:
     status: done
     comment: The entry's coordinator is entry.runtime_data.
@@ -76,12 +76,18 @@ rules:
     comment: One device per entry; earthquakes are map markers, not devices.
   entity-category: done
   entity-device-class: done
-  entity-disabled-by-default: todo
+  entity-disabled-by-default:
+    status: done
+    comment: Nothing to disable. The three sensors are the primary values of an entry (count, time and summary of the latest earthquake); the map markers are the earthquakes themselves and are already hidden from the default map.
   entity-translations:
-    status: todo
-    comment: Entity names come from the integration's own localization helper, not from translation keys.
-  exception-translations: todo
-  icon-translations: done
+    status: done
+    comment: Sensor names from entity.sensor.<key>.name in German, English, French and Italian. A map marker's name is the title of an event (magnitude and place of the earthquake), which is data and not a fixed entity name, so it is built in code. The device name and the texts that are part of a state stay with localization.py, so existing automations keep their values.
+  exception-translations:
+    status: done
+    comment: The UpdateFailed of the coordinator, the only exception the integration raises, carries a translation key and placeholders (exceptions in strings.json).
+  icon-translations:
+    status: done
+    comment: Sensor icons in icons.json under entity.sensor, next to those of the trigger and the condition. A map marker's icon follows the magnitude, an attribute, and is therefore set in code.
   reconfiguration-flow: done
   repair-issues:
     status: done

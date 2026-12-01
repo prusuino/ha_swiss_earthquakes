@@ -36,6 +36,19 @@
       "reconfigure_successful": "Der Eintrag wurde aktualisiert und die Integration neu geladen."
     }
   },
+  "entity": {
+    "sensor": {
+      "count": {
+        "name": "Anzahl Erdbeben"
+      },
+      "latest": {
+        "name": "Letztes Erdbeben"
+      },
+      "latest_summary": {
+        "name": "Letztes Erdbeben Übersicht"
+      }
+    }
+  },
   "exceptions": {
     "certificate": {
       "message": "Der SED-Dienst unter {host} lehnt die Verbindung ab, weil sein TLS-Zertifikat ungültig ist ({error}). Das muss der Betreiber des Dienstes beheben; Home Assistant versucht es weiter."

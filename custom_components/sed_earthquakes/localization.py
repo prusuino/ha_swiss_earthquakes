@@ -1,8 +1,11 @@
-"""Runtime string localization (entity names, device info, sensor attributes).
+"""Runtime string localization (device info, marker titles, state texts, sensor attributes).
 
-Home Assistant's built-in translation system (strings.json / translations/*.json)
-only covers config/options flow text. Entity names, device info and the
-magnitude scale attribute are set directly by this integration's Python code
+The names of the sensors, their icons and the error messages come from Home
+Assistant's own translation files (strings.json / translations/*.json,
+icons.json). The device name, manufacturer and model, the title of a map
+marker (the earthquake itself: magnitude and place), the texts that are part
+of a state (the place of an earthquake without a name, the date format of
+the summary) and the magnitude scale attribute are set by this integration's Python code
 and are not covered by that mechanism, so we do our own minimal lookup here,
 keyed by hass.config.language. Falls back to English for any language we
 don't have strings for.
@@ -31,24 +34,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Earthquake Catalog (FDSN Event Web Service)",
         "fr": "Catalogue des séismes (FDSN Event Web Service)",
         "it": "Catalogo dei terremoti (FDSN Event Web Service)",
-    },
-    "count_sensor_name": {
-        "de": "Anzahl Erdbeben",
-        "en": "Earthquake Count",
-        "fr": "Nombre de séismes",
-        "it": "Numero di terremoti",
-    },
-    "latest_sensor_name": {
-        "de": "Letztes Erdbeben",
-        "en": "Latest Earthquake",
-        "fr": "Dernier séisme",
-        "it": "Ultimo terremoto",
-    },
-    "latest_summary_sensor_name": {
-        "de": "Letztes Erdbeben Übersicht",
-        "en": "Latest Earthquake Summary",
-        "fr": "Dernier séisme (résumé)",
-        "it": "Ultimo terremoto (riepilogo)",
     },
     "summary_date_format": {
         "de": "%d.%m.%Y %H:%M",

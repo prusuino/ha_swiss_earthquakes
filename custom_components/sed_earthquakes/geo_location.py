@@ -259,6 +259,8 @@ class SedEarthquakeEvent(GeolocationEvent):
         self._attr_latitude = quake["latitude"]
         self._attr_longitude = quake["longitude"]
         self._attr_distance = quake["distance_km"]
+        # Follows the magnitude, which is an attribute and not the state (the
+        # state is the distance), so icons.json cannot express it.
         self._attr_icon = _icon_for_magnitude(magnitude)
 
     @callback

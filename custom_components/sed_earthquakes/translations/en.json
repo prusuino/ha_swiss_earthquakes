@@ -36,6 +36,19 @@
       "reconfigure_successful": "The entry was updated and the integration reloaded."
     }
   },
+  "entity": {
+    "sensor": {
+      "count": {
+        "name": "Earthquake Count"
+      },
+      "latest": {
+        "name": "Latest Earthquake"
+      },
+      "latest_summary": {
+        "name": "Latest Earthquake Summary"
+      }
+    }
+  },
   "exceptions": {
     "certificate": {
       "message": "The SED service at {host} rejected the connection because its TLS certificate is invalid ({error}). This has to be fixed by the service operator; Home Assistant keeps retrying."

@@ -36,6 +36,19 @@
       "reconfigure_successful": "L'entrée a été mise à jour et l'intégration rechargée."
     }
   },
+  "entity": {
+    "sensor": {
+      "count": {
+        "name": "Nombre de séismes"
+      },
+      "latest": {
+        "name": "Dernier séisme"
+      },
+      "latest_summary": {
+        "name": "Dernier séisme (résumé)"
+      }
+    }
+  },
   "exceptions": {
     "certificate": {
       "message": "Le service du SED sur {host} refuse la connexion parce que son certificat TLS n'est pas valide ({error}). C'est à l'exploitant du service de corriger cela ; Home Assistant continue d'essayer."

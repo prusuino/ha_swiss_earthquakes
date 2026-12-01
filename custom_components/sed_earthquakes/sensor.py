@@ -42,7 +42,7 @@ class SedEarthquakeCountSensor(CoordinatorEntity[SedEarthquakesCoordinator], Sen
     _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_icon = "mdi:vibrate"
+    _attr_translation_key = "count"
 
     def __init__(
         self, hass: HomeAssistant, coordinator: SedEarthquakesCoordinator, entry: ConfigEntry
@@ -50,7 +50,6 @@ class SedEarthquakeCountSensor(CoordinatorEntity[SedEarthquakesCoordinator], Sen
         super().__init__(coordinator)
         self._entry = entry
         self._hass_ref = hass
-        self._attr_name = t("count_sensor_name", hass)
         self._attr_unique_id = f"{entry.entry_id}_count"
         self._attr_device_info = device_info(hass, entry)
         radius = entry.data.get(CONF_RADIUS_KM)
@@ -89,14 +88,13 @@ class SedLatestEarthquakeSensor(CoordinatorEntity[SedEarthquakesCoordinator], Se
     _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
     _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_icon = "mdi:clock-alert-outline"
+    _attr_translation_key = "latest"
 
     def __init__(
         self, hass: HomeAssistant, coordinator: SedEarthquakesCoordinator, entry: ConfigEntry
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
-        self._attr_name = t("latest_sensor_name", hass)
         self._attr_unique_id = f"{entry.entry_id}_latest"
         self._attr_device_info = device_info(hass, entry)
         radius = entry.data.get(CONF_RADIUS_KM)
@@ -144,7 +142,7 @@ class SedLatestEarthquakeSummarySensor(
 
     _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
-    _attr_icon = "mdi:map-marker-alert"
+    _attr_translation_key = "latest_summary"
 
     def __init__(
         self, hass: HomeAssistant, coordinator: SedEarthquakesCoordinator, entry: ConfigEntry
@@ -152,7 +150,6 @@ class SedLatestEarthquakeSummarySensor(
         super().__init__(coordinator)
         self._entry = entry
         self._hass_ref = hass
-        self._attr_name = t("latest_summary_sensor_name", hass)
         self._attr_unique_id = f"{entry.entry_id}_latest_summary"
         self._attr_device_info = device_info(hass, entry)
         radius = entry.data.get(CONF_RADIUS_KM)

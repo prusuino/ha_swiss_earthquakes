@@ -6,7 +6,7 @@
 [![Validate](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/validate.yml/badge.svg)](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/validate.yml)
 [![Tests](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/tests.yml/badge.svg)](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/tests.yml)
 [![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprusuino%2Fha_swiss_earthquakes%2Fmain%2Fhacs.json&query=%24.homeassistant&label=Home%20Assistant&suffix=%2B&color=41BDF5)](https://www.home-assistant.io/)
-[![Quality scale](https://img.shields.io/badge/Quality%20Scale-Silver-c0c0c0.svg)](https://developers.home-assistant.io/docs/core/integration-quality-scale/)
+[![Quality scale](https://img.shields.io/badge/Quality%20Scale-Gold-d4af37.svg)](https://developers.home-assistant.io/docs/core/integration-quality-scale/)
 [![Downloads](https://img.shields.io/github/downloads/prusuino/ha_swiss_earthquakes/total?label=Downloads&color=brightgreen)](https://github.com/prusuino/ha_swiss_earthquakes/releases)
 <a href="https://www.buymeacoffee.com/prusuino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="20"></a>
 
@@ -268,7 +268,7 @@ conditions:
 
 ## Quality scale
 
-The integration declares **Silver** on the [Home Assistant integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/): on top of the Bronze rules (a config flow with tests, unique ids for every entity, brand images, installation and removal instructions, a connection check before an entry is created, no duplicate entries, runtime data on the config entry) the sensors and map markers go unavailable and say so in the log while the SED service cannot be reached, entries unload cleanly, and a test suite covers more than 95 % of the code on every push. The tier is self-assessed, as it is for every custom integration; the per-rule status, including what is still open for Gold, is in `custom_components/sed_earthquakes/quality_scale.yaml`.
+The integration declares **Gold** on the [Home Assistant integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/). Bronze: a config flow with tests, unique ids for every entity, brand images, installation and removal instructions, a connection check before an entry is created, no duplicate entries, runtime data on the config entry. Silver on top of it: the sensors and map markers go unavailable and say so in the log while the SED service cannot be reached, entries unload cleanly, every setup and Reconfigure parameter is documented, parallel updates are declared, and a test suite covers more than 95 % of the code on every push. Gold on top of that: a device per entry, a diagnostics download, repair notices, a Reconfigure flow, sensor names, sensor icons and error messages from the translation files in German, English, French and Italian, and documentation of the data updates, use cases, examples, known limitations and troubleshooting. Open for Platinum: strict typing. The tier is self-assessed, as it is for every custom integration; the per-rule status is in `custom_components/sed_earthquakes/quality_scale.yaml`.
 
 ## Notes
 

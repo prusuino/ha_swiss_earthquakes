@@ -1,4 +1,17 @@
 {
+  "entity": {
+    "sensor": {
+      "count": {
+        "default": "mdi:vibrate"
+      },
+      "latest": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "latest_summary": {
+        "default": "mdi:map-marker-alert"
+      }
+    }
+  },
   "triggers": {
     "earthquake_detected": {
       "trigger": "mdi:vibrate"

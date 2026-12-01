@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Quality scale: Gold.** The names of the three sensors now come from Home Assistant's translation files (German, English, French, Italian) instead of the integration's own word list, and the sensor icons from `icons.json`. A map marker keeps the title built from its earthquake (magnitude and place). The message of a failed update was already translated. The manifest declares the **gold** tier.
+- **What you notice: nothing.** Entity ids, names, values, attributes and history stay as they are; the three sensors no longer carry an `icon` attribute, Home Assistant shows the same icon from the icon file. All entities stay enabled for new installations: the three sensors are the main values of an entry, and the map markers are hidden from the default map as before.
+
 ## 1.10.1 — 2026-11-30
 
 - **The dashboard updates itself.** The dashboard strategy file is now served so that the browser asks Home Assistant on every page load whether it has changed: it keeps its copy while nothing is new and fetches the new file right after an update of the integration, instead of showing an old dashboard for hours or days. The resource URL needs no `?v=…`; existing resource entries keep working.
