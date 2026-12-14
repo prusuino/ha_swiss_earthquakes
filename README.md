@@ -1,7 +1,7 @@
 # Swiss Earthquakes (SED)
 
 [![marketplace_badge](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://hacs.xyz/docs/marketplace/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/prusuino/ha_swiss_earthquakes/blob/main/LICENSE)
 [![Release](https://img.shields.io/github/v/release/prusuino/ha_swiss_earthquakes)](https://github.com/prusuino/ha_swiss_earthquakes/releases)
 [![Validate](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/validate.yml/badge.svg)](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/validate.yml)
 [![Tests](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/tests.yml/badge.svg)](https://github.com/prusuino/ha_swiss_earthquakes/actions/workflows/tests.yml)
@@ -40,14 +40,14 @@ Quarry blasts (which the raw feed also contains) are filtered out server-side (`
 
 | Entity | Description |
 |---|---|
-| `geo_location.sed_earthquake_<event>_<id>` — see [Addressing the map markers](#addressing-the-map-markers) | One per currently tracked earthquake. State = distance from your configured location (km). Attributes: magnitude, magnitude type, depth (km), timestamp, place. Shows up automatically on any Map card; the marker goes unavailable while the SED service is unreachable. |
+| `geo_location.sed_earthquake_<event>_<id>` — see [Addressing the map markers](https://github.com/prusuino/ha_swiss_earthquakes#addressing-the-map-markers) | One per currently tracked earthquake. State = distance from your configured location (km). Attributes: magnitude, magnitude type, depth (km), timestamp, place. Shows up automatically on any Map card; the marker goes unavailable while the SED service is unreachable. |
 | `sensor.sed_earthquakes_count_<radius>km_<id>` | Count of earthquakes currently within the configured radius/time window/magnitude threshold. Attribute `strongest_quake` holds the strongest currently tracked event; attribute `magnitude_scale` is a plain-language reference for what different magnitude ranges typically mean (see below). |
 | `sensor.sed_earthquakes_latest_<radius>km_<id>` | Timestamp of the most recent earthquake (`device_class: timestamp`) — reliably fires a state-changed trigger whenever a new earthquake appears. Attributes: magnitude, magnitude type, depth, place, distance, event ID. |
 | `sensor.sed_earthquakes_latest_summary_<radius>km_<id>` | Human-readable one-line summary of the most recent earthquake: `place · M magnitude · date/time` (localized date format) — ideal for a dashboard tile. Same details as attributes. Use the timestamp sensor above for automation triggers. |
 
 `<radius>` is the entry's radius in km and `<id>` a four-character tag of the entry itself (the last four characters of its config entry id, lower-cased) — `sensor.sed_earthquakes_count_150km_7f3a`. The radius alone does not tell two entries apart, since a second entry at another location may well use the same radius; the tag does, and it stays fixed for the life of the entry. You find it in the entity ids on the entry's device page after setup. `<event>` is the public part of the SED event id (`2026nuuviw` for `smi:ch.ethz.sed/sc25a/Event/2026nuuviw`), so a marker's id is the same in every language and does not change when the SED revises the event. These are the ids suggested when an entity is first created: **entities set up with version 1.4 or earlier keep the ids they already have** (sensors without the tag, markers derived from their localized name such as `geo_location.erdbeben_m2_3_sion_vs`), and any entity can be renamed in its settings at any time.
 
-Data is refreshed every 10 minutes; each refresh asks the SED service for at most 200 events, newest first (see [Notes](#notes)).
+Data is refreshed every 10 minutes; each refresh asks the SED service for at most 200 events, newest first (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)).
 
 ### Addressing the map markers
 
@@ -79,7 +79,7 @@ For a notification on a new earthquake, trigger on `sensor.sed_earthquakes_lates
 
 ## Language
 
-Entity names, the device name/manufacturer/model, the config flow, and the texts of the [dashboard strategy](#dashboard) adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback for any other language.
+Entity names, the device name/manufacturer/model, the config flow, and the texts of the [dashboard strategy](https://github.com/prusuino/ha_swiss_earthquakes#dashboard) adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback for any other language.
 
 ### Magnitude scale
 
@@ -116,10 +116,10 @@ The integration is listed in the Marketplace default catalog (formerly the HACS 
 
 1. Go to **Settings → Devices & Services → Add Integration**.
 2. Search for **"Swiss Earthquakes (SED)"**.
-3. Latitude/longitude default to your Home Assistant home location. Set the radius (km), minimum magnitude, and time window (days) to your preference. The coordinates, radius, magnitude and window are sent to the SED service with every query (see [Notes](#notes)); if you would rather not send your exact home location, round the coordinates to two decimals.
+3. Latitude/longitude default to your Home Assistant home location. Set the radius (km), minimum magnitude, and time window (days) to your preference. The coordinates, radius, magnitude and window are sent to the SED service with every query (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)); if you would rather not send your exact home location, round the coordinates to two decimals.
 4. Submit. The form rejects a radius of 0, a time window under a day and coordinates outside the valid range, and sends one query to the SED service first — an unreachable service shows up here rather than as a failed setup afterwards.
 5. Done. Add the integration again for a different location or radius — each instance is independent.
-6. Optional: register the [strategy file](#adding-the-strategy-as-a-resource) as a resource and set up the [dashboard](#dashboard). The integration works fully without it — this only saves you building the map card yourself.
+6. Optional: register the [strategy file](https://github.com/prusuino/ha_swiss_earthquakes#adding-the-strategy-as-a-resource) as a resource and set up the [dashboard](https://github.com/prusuino/ha_swiss_earthquakes#dashboard). The integration works fully without it — this only saves you building the map card yourself.
 
 **Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Earthquakes (SED)** and choose **Reconfigure** to change the location, radius, minimum magnitude or time window in place. Sensors and markers keep their ids and history; the device name and entry title follow the new radius. Entity ids suggested at creation contain the radius of that time and are not renamed.
 
@@ -163,7 +163,7 @@ You get:
 
 The strategy also appears under **+ Add dashboard** as *Swiss Earthquakes*, which does the same thing without the raw editor.
 
-Everything the strategy produces is a normal Home Assistant dashboard. If you would rather arrange things yourself, [build the map card yourself](#building-the-map-card-yourself) — the strategy is an offer, not a requirement.
+Everything the strategy produces is a normal Home Assistant dashboard. If you would rather arrange things yourself, [build the map card yourself](https://github.com/prusuino/ha_swiss_earthquakes#building-the-map-card-yourself) — the strategy is an offer, not a requirement.
 
 ### Adjusting the strategy
 
@@ -276,14 +276,14 @@ The integration declares **Gold** on the [Home Assistant integration quality sca
 - Switzerland has continuous low-level background seismicity — with the default settings (150 km, magnitude ≥ 0, 30 days) you'll typically see dozens of entities, mostly very small (M<1) events. Raise the minimum magnitude if you only want noticeable events.
 - This integration is unofficial and not affiliated with, endorsed by, or supported by the SED or ETH Zurich. It only reads their published data via the standard FDSN protocol.
 - Each refresh asks the SED service for at most 200 events, newest first. With a large radius, a low minimum magnitude and a long time window, a busy period (an earthquake swarm, say) can exceed that: the oldest events of the window are then left out — the count sensor stops at 200 and the oldest markers disappear early. Raise the minimum magnitude or shorten the window if that matters to you.
-- What leaves your instance: with every refresh, the configured latitude and longitude, radius, minimum magnitude and time window are sent to `https://eida.ethz.ch/fdsnws/event/1/query` as query parameters over HTTPS — nothing else, and no identifiers. The coordinates default to your home location at full precision; entering them rounded to two decimals (about 1 km) makes no practical difference to the result. See [SECURITY.md](SECURITY.md).
+- What leaves your instance: with every refresh, the configured latitude and longitude, radius, minimum magnitude and time window are sent to `https://eida.ethz.ch/fdsnws/event/1/query` as query parameters over HTTPS — nothing else, and no identifiers. The coordinates default to your home location at full precision; entering them rounded to two decimals (about 1 km) makes no practical difference to the result. See [SECURITY.md](https://github.com/prusuino/ha_swiss_earthquakes/blob/main/SECURITY.md).
 - If the FDSN service is unreachable, the sensors and the map markers become unavailable rather than showing stale data, and come back on the next successful refresh. The log records the HTTP status (or the error type) of the failed request, not its URL. When the service rejects the connection because of an invalid TLS certificate, or does not answer for several refreshes in a row, a **repair issue** in Settings explains what is going on — the certificate case is the operator's to fix, not yours — and disappears with the next successful refresh. The integration never falls back to plain HTTP: the request carries your coordinates.
 - A marker whose earthquake has aged out of the time window is removed completely — entity and entity-registry entry — so it does not linger as an unavailable entity. Markers of earthquakes still in the window keep whatever you changed on them (name, visibility, area).
 - **Download diagnostics** (entry menu under **Settings → Devices & services**) gives the entry's configuration, what the integration last fetched and the current state of its entities, with coordinates, distances, credentials and the entry's title and unique id redacted. Entity ids and names stay readable and can contain a place or stop name, so look through the file before attaching it to a public issue.
 
 ## Data source & license
 
-This integration reads live data from the SED's public FDSN Event Web Service. Citing the source is required whenever this data is displayed — see [NOTICE.md](NOTICE.md) for details. Every entity sets Home Assistant's `attribution` attribute accordingly.
+This integration reads live data from the SED's public FDSN Event Web Service. Citing the source is required whenever this data is displayed — see [NOTICE.md](https://github.com/prusuino/ha_swiss_earthquakes/blob/main/NOTICE.md) for details. Every entity sets Home Assistant's `attribution` attribute accordingly.
 
 ## Disclaimer
 
@@ -291,7 +291,7 @@ This integration is provided **as-is, without any warranty**. Data is retrieved 
 
 ## License
 
-Source code: MIT — see [LICENSE](LICENSE). Earthquake data: see [NOTICE.md](NOTICE.md) for the SED's attribution requirement.
+Source code: MIT — see [LICENSE](https://github.com/prusuino/ha_swiss_earthquakes/blob/main/LICENSE). Earthquake data: see [NOTICE.md](https://github.com/prusuino/ha_swiss_earthquakes/blob/main/NOTICE.md) for the SED's attribution requirement.
 
 ## Related integrations
 
