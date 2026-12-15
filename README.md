@@ -14,17 +14,21 @@
 
 A Home Assistant custom integration that shows recent Swiss earthquakes on a map, sourced from the **Swiss Seismological Service (SED, ETH Zurich)**.
 
-![Swiss Earthquakes map view, showing individual earthquake markers labeled with magnitude, and clustered markers showing a count where several nearby events overlap](screenshot.png)
-
 ## Highlights
 
-- **Quakes on the built-in map**: every earthquake within your radius, time window and minimum magnitude as a marker labelled with its magnitude — quarry blasts are filtered out.
-- **Three sensors to build on**: the count with the strongest quake, the time of the latest one and a one-line summary.
-- **Straight from the source**: the FDSN event web service of the Swiss Seismological Service (SED), refreshed every 10 minutes, no account or key.
-- **Built for the automation editor**: an "Earthquake detected" trigger, a "Recent earthquake" condition and a notification blueprint with a minimum magnitude — no templates needed.
-- **A dashboard without building one**: the bundled strategy brings a Map and an Overview view.
-- **Tidy by itself**: markers disappear when a quake ages out of the time window, and a repair notice tells you when the service cannot be reached.
-- **Set up in a minute**: starts from your Home Assistant location; German, English, French and Italian; diagnostics download with your coordinates redacted.
+- **Quakes on the built-in map**: every earthquake around you as a marker labelled with its magnitude
+- **Your own filter**: radius, time window and minimum magnitude for each location
+- **Three sensors to build on**: the count with the strongest quake, the time of the latest one and a one-line summary
+- **Made for the automation editor**: an "Earthquake detected" trigger, a "Recent earthquake" condition and a notification blueprint
+- **A dashboard without building one**: the bundled strategy brings a Map and an Overview view
+- **Tidy by itself**: markers disappear when a quake ages out of the time window
+- **Straight from the source**: the Swiss Seismological Service, refreshed every 10 minutes, no account or key
+
+![Swiss Earthquakes map view, showing individual earthquake markers labeled with magnitude, and clustered markers showing a count where several nearby events overlap](screenshot.png)
+
+[![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_earthquakes&category=integration)
+
+Quarry blasts are filtered out, and a repair notice tells you when the service cannot be reached. Setup starts from your Home Assistant location; names are in German, English, French and Italian.
 
 ## Background
 
@@ -49,7 +53,7 @@ Quarry blasts (which the raw feed also contains) are filtered out server-side (`
 
 Data is refreshed every 10 minutes; each refresh asks the SED service for at most 200 events, newest first (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)).
 
-### Addressing the map markers
+## Addressing the map markers
 
 A marker's entity id is built from the SED event id (`geo_location.sed_earthquake_2026nuuviw_7f3a`), so it is the same in every language and survives revisions — but it only exists once the earthquake has happened, so a card or template cannot name markers in advance. Address them by their `source` attribute instead, which is always `sed_earthquakes`. That also covers markers created by versions before 1.5.0, whose ids were derived from the localized name (`geo_location.erdbeben_m2_3_sion_vs` on a German instance, `geo_location.earthquake_m2_3_sion_vs` on an English one) and stay as they are until the earthquake ages out of the time window:
 
@@ -77,11 +81,7 @@ A marker's entity id is built from the SED event id (`geo_location.sed_earthquak
 
 For a notification on a new earthquake, trigger on `sensor.sed_earthquakes_latest_<radius>km_<id>` instead — its id is fixed, and its attributes carry the details of the event.
 
-## Language
-
-Entity names, the device name/manufacturer/model, the config flow, and the texts of the [dashboard strategy](https://github.com/prusuino/ha_swiss_earthquakes#dashboard) adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback for any other language.
-
-### Magnitude scale
+## Magnitude scale
 
 `sensor.sed_earthquakes_count_<radius>km_<id>` carries a `magnitude_scale` attribute with a rough, SED-sourced orientation of what different magnitudes typically mean in Switzerland (localized to your HA language):
 
@@ -95,33 +95,55 @@ Entity names, the device name/manufacturer/model, the config flow, and the texts
 
 This is a rough orientation, not a prediction — actual effects depend heavily on depth, distance to the epicenter, and local subsoil. Source: [SED magnitude FAQ](https://www.seismo.ethz.ch/en/knowledge/faq/what-does-magnitude-mean/).
 
-## Installation
+## Automations
 
-### Home Assistant Marketplace (recommended)
+### Blueprint: notify on an earthquake
 
-1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer; on older versions open **HACS**), search for **"Swiss Earthquakes"** and download it — or use the button, which opens the integration directly in your Marketplace:
+The repository ships a blueprint that sends a notification to your phone when a new earthquake is recorded within the radius of one of your locations and reaches a minimum magnitude you choose: place, magnitude, depth, distance and time. Import it once, then create an automation from it:
 
-   [![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_earthquakes&category=integration)
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fprusuino%2Fha_swiss_earthquakes%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fearthquake_notification.yaml)
 
-2. Restart Home Assistant.
+An action field takes your own steps; the text is available there as `{{ message }}`.
 
-The integration is listed in the Marketplace default catalog (formerly the HACS default store), so no custom repository is needed.
+### Trigger in the automation editor
 
-### Manual
+On Home Assistant 2026.10 or newer the integration adds **Earthquake detected** to the automation editor's trigger list: it fires when the latest-earthquake sensor of a location changes, optionally only from a **minimum magnitude** — also for the first earthquake after a time without one, and for one recorded while the SED could not be reached (an event that merely reappears after an outage does not fire again). It targets the integration's own sensors (pick an entity, the location's device or an area); the usual *for* duration and behaviour options apply.
 
-1. Copy the `custom_components/sed_earthquakes` folder into your Home Assistant `config/custom_components/` directory.
-2. Restart Home Assistant.
+```yaml
+triggers:
+  - trigger: sed_earthquakes.earthquake_detected
+    target:
+      entity_id: sensor.sed_earthquakes_latest_150km_7f3a
+    options:
+      minimum_magnitude: 3
+```
 
-## Setup
+Without the trigger platform, a state trigger on the latest-earthquake sensor does the same (it is a timestamp, so two quakes of the same size at the same place are still told apart); the magnitude is in its attributes.
 
-1. Go to **Settings → Devices & Services → Add Integration**.
-2. Search for **"Swiss Earthquakes (SED)"**.
-3. Latitude/longitude default to your Home Assistant home location. Set the radius (km), minimum magnitude, and time window (days) to your preference. The coordinates, radius, magnitude and window are sent to the SED service with every query (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)); if you would rather not send your exact home location, round the coordinates to two decimals.
-4. Submit. The form rejects a radius of 0, a time window under a day and coordinates outside the valid range, and sends one query to the SED service first — an unreachable service shows up here rather than as a failed setup afterwards.
-5. Done. Add the integration again for a different location or radius — each instance is independent.
-6. Optional: register the [strategy file](https://github.com/prusuino/ha_swiss_earthquakes#adding-the-strategy-as-a-resource) as a resource and set up the [dashboard](https://github.com/prusuino/ha_swiss_earthquakes#dashboard). The integration works fully without it — this only saves you building the map card yourself.
+### Condition in the automation editor
 
-**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Earthquakes (SED)** and choose **Reconfigure** to change the location, radius, minimum magnitude or time window in place. Sensors and markers keep their ids and history; the device name and entry title follow the new radius. Entity ids suggested at creation contain the radius of that time and are not renamed.
+On Home Assistant 2026.11 or newer the integration adds **Recent earthquake** to the condition list: it passes while the newest earthquake of a location happened within the last **hours** (default 24) and reaches the **minimum magnitude**. It targets the latest-earthquake sensors.
+
+```yaml
+conditions:
+  - condition: sed_earthquakes.recent_earthquake
+    target:
+      entity_id: sensor.sed_earthquakes_latest_150km_7f3a
+    options:
+      hours: 6
+      minimum_magnitude: 2.5
+```
+### More examples
+
+**Only for an earthquake close by** (condition on the `distance_km` attribute of the latest-earthquake sensor):
+
+```yaml
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.sed_earthquakes_latest_150km_7f3a
+    attribute: distance_km
+    below: 50
+```
 
 ## Dashboard
 
@@ -221,50 +243,56 @@ default_zoom: 8
 
 > **Note:** the earthquake entities are hidden by default so they don't flood Home Assistant's auto-generated overview map. This only affects entities the first time they are registered; the Map card above and the strategy's map find them regardless, because they select them by source.
 
-## Automations
+## Language
 
-### Blueprint: notify on an earthquake
+Entity names, the device name/manufacturer/model, the config flow, and the texts of the [dashboard strategy](https://github.com/prusuino/ha_swiss_earthquakes#dashboard) adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback for any other language.
 
-The repository ships a blueprint that sends a notification to your phone when a new earthquake is recorded within the radius of one of your locations and reaches a minimum magnitude you choose: place, magnitude, depth, distance and time. Import it once, then create an automation from it:
+## Installation
 
-[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fprusuino%2Fha_swiss_earthquakes%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fearthquake_notification.yaml)
+### Home Assistant Marketplace (recommended)
 
-An action field takes your own steps; the text is available there as `{{ message }}`.
+1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer; on older versions open **HACS**), search for **"Swiss Earthquakes"** and download it — or use the button, which opens the integration directly in your Marketplace:
 
-### Trigger in the automation editor
+   [![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_earthquakes&category=integration)
 
-On Home Assistant 2026.10 or newer the integration adds **Earthquake detected** to the automation editor's trigger list: it fires when the latest-earthquake sensor of a location changes, optionally only from a **minimum magnitude** — also for the first earthquake after a time without one, and for one recorded while the SED could not be reached (an event that merely reappears after an outage does not fire again). It targets the integration's own sensors (pick an entity, the location's device or an area); the usual *for* duration and behaviour options apply.
+2. Restart Home Assistant.
 
-```yaml
-triggers:
-  - trigger: sed_earthquakes.earthquake_detected
-    target:
-      entity_id: sensor.sed_earthquakes_latest_150km_7f3a
-    options:
-      minimum_magnitude: 3
-```
+The integration is listed in the Marketplace default catalog (formerly the HACS default store), so no custom repository is needed.
 
-Without the trigger platform, a state trigger on the latest-earthquake sensor does the same (it is a timestamp, so two quakes of the same size at the same place are still told apart); the magnitude is in its attributes.
+### Manual
 
-### Condition in the automation editor
+1. Copy the `custom_components/sed_earthquakes` folder into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
 
-On Home Assistant 2026.11 or newer the integration adds **Recent earthquake** to the condition list: it passes while the newest earthquake of a location happened within the last **hours** (default 24) and reaches the **minimum magnitude**. It targets the latest-earthquake sensors.
+## Setup
 
-```yaml
-conditions:
-  - condition: sed_earthquakes.recent_earthquake
-    target:
-      entity_id: sensor.sed_earthquakes_latest_150km_7f3a
-    options:
-      hours: 6
-      minimum_magnitude: 2.5
-```
+1. Go to **Settings → Devices & Services → Add Integration**.
+2. Search for **"Swiss Earthquakes (SED)"**.
+3. Latitude/longitude default to your Home Assistant home location. Set the radius (km), minimum magnitude, and time window (days) to your preference. The coordinates, radius, magnitude and window are sent to the SED service with every query (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)); if you would rather not send your exact home location, round the coordinates to two decimals.
+4. Submit. The form rejects a radius of 0, a time window under a day and coordinates outside the valid range, and sends one query to the SED service first — an unreachable service shows up here rather than as a failed setup afterwards.
+5. Done. Add the integration again for a different location or radius — each instance is independent.
+6. Optional: register the [strategy file](https://github.com/prusuino/ha_swiss_earthquakes#adding-the-strategy-as-a-resource) as a resource and set up the [dashboard](https://github.com/prusuino/ha_swiss_earthquakes#dashboard). The integration works fully without it — this only saves you building the map card yourself.
+
+**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Earthquakes (SED)** and choose **Reconfigure** to change the location, radius, minimum magnitude or time window in place. Sensors and markers keep their ids and history; the device name and entry title follow the new radius. Entity ids suggested at creation contain the radius of that time and are not renamed.
 
 ## Removal
 
 1. **Settings → Devices & services → Swiss Earthquakes (SED)**, open the entry's menu (⋮) and choose **Delete**; repeat for every location. The entities, their history, the map markers and the device go with the entry.
 2. If you registered the strategy file as a dashboard resource, remove it under **Settings → Dashboards → Resources** and delete the dashboard built from it.
 3. Remove the integration itself in the **Marketplace** (or HACS), then restart Home Assistant. With a manual installation, delete `custom_components/sed_earthquakes` instead.
+
+## Troubleshooting
+
+- **Dozens of markers, most of them tiny earthquakes.** Switzerland has continuous low-level background seismicity. Raise the minimum magnitude with **Reconfigure** (see [Setup](https://github.com/prusuino/ha_swiss_earthquakes#setup) and the [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)).
+- **No earthquakes from far away, even with a large radius.** The SED's own catalog covers Switzerland and its immediate border regions (see [Background](https://github.com/prusuino/ha_swiss_earthquakes#background)).
+- **The markers are not on the overview Home Assistant generates by itself.** They are hidden by default so they do not flood it. A Map card that selects them by source shows them (see [Building the map card yourself](https://github.com/prusuino/ha_swiss_earthquakes#building-the-map-card-yourself)).
+- **A card or template that names a marker stops working.** A marker only exists while its earthquake is in the time window. Address the markers by their `source` attribute instead (see [Addressing the map markers](https://github.com/prusuino/ha_swiss_earthquakes#addressing-the-map-markers)).
+- **The count stops at 200 and the oldest markers are missing.** Each refresh asks for at most 200 events, newest first. Raise the minimum magnitude or shorten the time window (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)).
+- **Sensors and markers are unavailable.** The SED service cannot be reached; they come back with the next successful refresh. After three refreshes in a row a repair notice names the host and the reason; an invalid TLS certificate is the operator's to fix (see [Notes](https://github.com/prusuino/ha_swiss_earthquakes#notes)).
+- **The entity ids still show the old radius after Reconfigure.** The ids suggested at creation are not renamed; rename an entity in its settings if you want it to match (see [Setup](https://github.com/prusuino/ha_swiss_earthquakes#setup)).
+- **Magnitude or place of a fresh earthquake change afterwards.** Very recent events are often only automatically determined and can change after manual review by the SED (see [Disclaimer](https://github.com/prusuino/ha_swiss_earthquakes#disclaimer)).
+- **The trigger or the condition is not in the automation editor.** The trigger needs Home Assistant 2026.10 or newer, the condition 2026.11 or newer (see [Trigger](https://github.com/prusuino/ha_swiss_earthquakes#trigger-in-the-automation-editor) and [Condition](https://github.com/prusuino/ha_swiss_earthquakes#condition-in-the-automation-editor)).
+- **Something else.** Switch on debug logging on the integration's page (**Enable debug logging**), reproduce the problem, switch it off again and attach the log and the entry's **Download diagnostics** file to an [issue](https://github.com/prusuino/ha_swiss_earthquakes/issues). Look through the file first: entity ids and names stay readable.
 
 ## Quality scale
 
