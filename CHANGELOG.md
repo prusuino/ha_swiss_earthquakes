@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1 — 2026-12-15
+
+- **README rewritten.** Short highlights at the top, the features as chapters of their own before the installation, then automations and troubleshooting. All links are full links, so they also work where the README is shown outside GitHub.
+- New screenshots.
+- Nothing changes in how the integration works.
+
 ## 1.11.0 — 2026-12-01
 
 - **Quality scale: Gold.** The names of the three sensors now come from Home Assistant's translation files (German, English, French, Italian) instead of the integration's own word list, and the sensor icons from `icons.json`. A map marker keeps the title built from its earthquake (magnitude and place). The message of a failed update was already translated. The manifest declares the **gold** tier.
