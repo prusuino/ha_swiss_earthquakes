@@ -87,7 +87,7 @@
   "conditions": {
     "recent_earthquake": {
       "name": "Terremoto recente",
-      "description": "Soddisfatta finché il terremoto più recente di una località è avvenuto nelle ultime ore e raggiunge la magnitudo minima.",
+      "description": "Soddisfatta se almeno un terremoto di una località è avvenuto nelle ultime ore e raggiunge la magnitudo minima.",
       "fields": {
         "behavior": {
           "name": "Condizione soddisfatta se"

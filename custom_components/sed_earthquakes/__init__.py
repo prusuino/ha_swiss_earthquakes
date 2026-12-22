@@ -4,10 +4,11 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_REFRESHED
 from .coordinator import SedEarthquakesCoordinator
 
 type SedEarthquakesConfigEntry = ConfigEntry[SedEarthquakesCoordinator]
@@ -29,6 +30,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: SedEarthquakesConfigEntr
 
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    @callback
+    def _refreshed() -> None:
+        """Tell the triggers. Registered after the platforms, so the sensors
+        already show the new data."""
+        if coordinator.last_update_success:
+            async_dispatcher_send(hass, SIGNAL_REFRESHED, entry.entry_id)
+
+    entry.async_on_unload(coordinator.async_add_listener(_refreshed))
+    _refreshed()
 
     return True
 

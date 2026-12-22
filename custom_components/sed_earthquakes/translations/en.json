@@ -87,7 +87,7 @@
   "conditions": {
     "recent_earthquake": {
       "name": "Recent earthquake",
-      "description": "Passes while the newest earthquake of a location happened within the last hours and reaches the minimum magnitude.",
+      "description": "Passes when at least one earthquake of a location happened within the last hours and reaches the minimum magnitude.",
       "fields": {
         "behavior": {
           "name": "Condition passes when"

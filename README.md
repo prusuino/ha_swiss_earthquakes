@@ -79,7 +79,7 @@ A marker's entity id is built from the SED event id (`geo_location.sed_earthquak
 
   This lists the tracked earthquakes of magnitude 2.5 or more, in any language.
 
-For a notification on a new earthquake, trigger on `sensor.sed_earthquakes_latest_<radius>km_<id>` instead — its id is fixed, and its attributes carry the details of the event.
+For a notification on a new earthquake, use the [Earthquake detected](https://github.com/prusuino/ha_swiss_earthquakes#trigger-in-the-automation-editor) trigger on `sensor.sed_earthquakes_latest_<radius>km_<id>` instead — its id is fixed, and its attributes carry the details of the event.
 
 ## Magnitude scale
 
@@ -99,7 +99,7 @@ This is a rough orientation, not a prediction — actual effects depend heavily 
 
 ### Blueprint: notify on an earthquake
 
-The repository ships a blueprint that sends a notification to your phone when a new earthquake is recorded within the radius of one of your locations and reaches a minimum magnitude you choose: place, magnitude, depth, distance and time. Import it once, then create an automation from it:
+The repository ships a blueprint that sends a notification to your phone when a new earthquake is recorded within the radius of one of your locations and reaches a minimum magnitude you choose: place, magnitude, depth, distance and time. It needs Home Assistant 2026.10 or newer. Import it once, then create an automation from it:
 
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fprusuino%2Fha_swiss_earthquakes%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fearthquake_notification.yaml)
 
@@ -107,7 +107,7 @@ An action field takes your own steps; the text is available there as `{{ message
 
 ### Trigger in the automation editor
 
-On Home Assistant 2026.10 or newer the integration adds **Earthquake detected** to the automation editor's trigger list: it fires when the latest-earthquake sensor of a location changes, optionally only from a **minimum magnitude** — also for the first earthquake after a time without one, and for one recorded while the SED could not be reached (an event that merely reappears after an outage does not fire again). It targets the integration's own sensors (pick an entity, the location's device or an area); the usual *for* duration and behaviour options apply.
+On Home Assistant 2026.10 or newer the integration adds **Earthquake detected** to the automation editor's trigger list: it fires once for every new earthquake at a location, optionally only from a **minimum magnitude** — also for a strong one that is followed by an aftershock before the next refresh, for one the SED rates higher after its review, and for one recorded while the SED could not be reached. A corrected origin time, a withdrawn event or an event that merely reappears after an outage does not fire. `trigger.to_state` always describes the earthquake that fired, even if it is no longer the latest one. It targets the integration's own sensors (pick an entity, the location's device or an area); the usual *for* duration and behaviour options apply.
 
 ```yaml
 triggers:
@@ -118,11 +118,11 @@ triggers:
       minimum_magnitude: 3
 ```
 
-Without the trigger platform, a state trigger on the latest-earthquake sensor does the same (it is a timestamp, so two quakes of the same size at the same place are still told apart); the magnitude is in its attributes.
+Without the trigger platform, use a state trigger on the latest-earthquake sensor (it is a timestamp, so two quakes of the same size at the same place are still told apart); the magnitude is in its attributes. It only sees the newest earthquake, though: a strong one with an aftershock before the next refresh is missed, and a correction of the origin time by the SED fires again.
 
 ### Condition in the automation editor
 
-On Home Assistant 2026.11 or newer the integration adds **Recent earthquake** to the condition list: it passes while the newest earthquake of a location happened within the last **hours** (default 24) and reaches the **minimum magnitude**. It targets the latest-earthquake sensors.
+On Home Assistant 2026.11 or newer the integration adds **Recent earthquake** to the condition list: it passes when at least one earthquake of a location happened within the last **hours** (default 24) and reaches the **minimum magnitude** — a weaker aftershock in between does not matter. It targets the latest-earthquake sensors.
 
 ```yaml
 conditions:

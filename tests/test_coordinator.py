@@ -5,8 +5,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import aiohttp
+import pytest
 
 from custom_components.sed_earthquakes.coordinator import (
+    InvalidAnswerError,
     _haversine_km,
     _parse_fdsn_text,
     classify_error,
@@ -42,6 +44,18 @@ def test_parser_builds_one_record_per_event():
 def test_parser_tolerates_an_empty_answer():
     assert _parse_fdsn_text("", 46.9, 7.4, HASS) == {}
     assert _parse_fdsn_text("#EventID|Time|Latitude|Longitude\n", 46.9, 7.4, HASS) == {}
+
+
+@pytest.mark.parametrize("text", [
+    "<!DOCTYPE html>\n<html><body>\nMaintenance\n</body></html>",
+    "Service temporarily unavailable",
+    "#EventID|Time|Latitude|Longitude\nabc|2026-11-08T22:14:03Z|north|east\n",
+])
+def test_an_answer_that_is_not_earthquake_data_is_no_quiet_time(text):
+    with pytest.raises(InvalidAnswerError) as err:
+        _parse_fdsn_text(text, 46.9, 7.4, HASS)
+    assert classify_error(err.value) == "connection"
+    assert describe_error(err.value) == str(err.value)
 
 
 def test_haversine_bern_zurich():

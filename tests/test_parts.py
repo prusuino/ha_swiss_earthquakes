@@ -39,7 +39,7 @@ from custom_components.sed_earthquakes.diagnostics import (
 from .test_config_flow import INPUT, fake_sed  # noqa: F401 - fake_sed is a fixture
 from .test_entities import FOUR
 from .test_repairs import DATA
-from .test_trigger import _latest, _set
+from .test_trigger import Sed, sed  # noqa: F401 - sed is a fixture
 
 # ----- reconfigure ---------------------------------------------------------------
 
@@ -133,35 +133,32 @@ async def _check(hass: HomeAssistant, calls: list) -> bool:
     return len(calls) > before
 
 
-def _ago(**delta) -> str:
-    return (dt_util.utcnow() - timedelta(**delta)).isoformat(timespec="seconds")
-
-
-async def test_condition_recent_earthquake_within_the_hours(hass: HomeAssistant, enable_custom_integrations) -> None:
+async def test_condition_recent_earthquake_within_the_hours(hass: HomeAssistant, sed: Sed) -> None:
     assert set(await condition.async_get_conditions(hass)) == {"recent_earthquake"}
-    latest = _latest(hass)
-    foreign = _latest(hass, "another_integration", "foreign")
-    _set(hass, latest, _ago(hours=30))
-    _set(hass, foreign, _ago(minutes=5))  # recent, but not ours
-    calls = await _condition(hass, [latest, foreign], hours=24)
+    assert condition.CONDITIONS["recent_earthquake"].needs_polling.fget(None) is True  # time passes without a state change
+    foreign = er.async_get(hass).async_get_or_create("sensor", "backup", "x", original_device_class="timestamp").entity_id
+    hass.states.async_set(foreign, dt_util.utcnow().isoformat(), {"device_class": "timestamp"})  # recent, but not ours
+    await sed.load(("one", 30 * 60, 2.4))
+    calls = await _condition(hass, [sed.latest, foreign], hours=24)
     assert await _check(hass, calls) is False
-    _set(hass, latest, _ago(hours=2))
+    await sed.refresh(("two", 120, 2.4), ("one", 30 * 60, 2.4))
     assert await _check(hass, calls) is True
-    _set(hass, latest, "unknown")
+    await sed.refresh()
     assert await _check(hass, calls) is False
+    await hass.config_entries.async_unload(sed.entry.entry_id)
+    hass.states.async_set(sed.latest, dt_util.utcnow().isoformat(), {"device_class": "timestamp"})
+    assert await _check(hass, calls) is False  # the location is not loaded
 
 
-async def test_condition_recent_earthquake_with_a_minimum_magnitude(hass: HomeAssistant, enable_custom_integrations) -> None:
-    latest = _latest(hass)
-    _set(hass, latest, _ago(hours=1), magnitude=2.4)
-    calls = await _condition(hass, latest, hours=6, minimum_magnitude=3)
+async def test_condition_recent_earthquake_with_a_minimum_magnitude(hass: HomeAssistant, sed: Sed) -> None:
+    await sed.load(("one", 60, 2.4), ("yesterday", 24 * 60, 5.0))
+    calls = await _condition(hass, sed.latest, hours=6, minimum_magnitude=3)
     assert await _check(hass, calls) is False
-    _set(hass, latest, _ago(minutes=30), magnitude=3.5)
+    await sed.refresh(("unrated", 20, None), ("one", 60, 2.4))
+    assert await _check(hass, calls) is False
+    # a strong one stays recent when aftershocks follow
+    await sed.refresh(("after", 1, 1.0), ("main", 120, 4.5), ("one", 180, 2.4))
     assert await _check(hass, calls) is True
-    _set(hass, latest, _ago(minutes=20), magnitude=None)  # the SED has not rated it yet
-    assert await _check(hass, calls) is False
-    _set(hass, latest, _ago(minutes=10), magnitude="strong")
-    assert await _check(hass, calls) is False
 
 
 # ----- diagnostics ---------------------------------------------------------------

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.0 — 2026-12-22
+
+- **Fixed: a strong earthquake was missed when an aftershock followed before the next refresh.** The trigger *Earthquake detected* now looks at every earthquake, also at one published late or rated higher afterwards, and fires once for each, the strongest first.
+- **Fixed: the same earthquake was announced again** after the SED corrected its time, and an old one after the latest was withdrawn.
+- **Fixed: the condition *Recent earthquake* did not see a strong earthquake** once a weaker one had followed.
+- **Fixed: a maintenance page of the SED was read as "no earthquakes"** and removed all map markers. It now counts as an outage.
+- The notification blueprint uses the trigger and no longer repeats an earthquake after an outage. It needs Home Assistant 2026.10; import it again to get the fix. An automation made from the earlier version keeps working as before.
+
 ## 1.11.1 — 2026-12-15
 
 - **README rewritten.** Short highlights at the top, the features as chapters of their own before the installation, then automations and troubleshooting. All links are full links, so they also work where the README is shown outside GitHub.

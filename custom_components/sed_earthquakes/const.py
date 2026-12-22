@@ -17,6 +17,9 @@ CONF_RADIUS_KM = "radius_km"
 CONF_MIN_MAGNITUDE = "min_magnitude"
 CONF_DAYS = "days"
 
+# Sent with the entry id after every successful refresh of a location.
+SIGNAL_REFRESHED = f"{DOMAIN}_refreshed"
+
 DEFAULT_RADIUS_KM = 150
 DEFAULT_MIN_MAGNITUDE = 0.0
 DEFAULT_DAYS = 30

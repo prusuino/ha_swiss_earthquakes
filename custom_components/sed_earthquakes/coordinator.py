@@ -10,13 +10,13 @@ import logging
 import math
 import re
 import ssl
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -43,6 +43,11 @@ FDSN_HOST = urlsplit(FDSN_URL).hostname or FDSN_URL
 # repair issue. A certificate problem is reported at once: it never goes
 # away by itself and the user cannot do anything but wait for the operator.
 UNREACHABLE_ISSUE_AFTER = 3
+
+
+class InvalidAnswerError(Exception):
+    """The service answered, but not with earthquake data (a maintenance or
+    proxy page, say). Must never be read as "no earthquakes"."""
 
 
 def classify_error(err: BaseException) -> str:
@@ -78,6 +83,8 @@ def describe_error(err: BaseException) -> str:
     if isinstance(err, aiohttp.ClientConnectorError):
         # str() would include host and port only, no URL; keep the OS reason.
         return f"{type(err).__name__}: {err.os_error}" if err.os_error else type(err).__name__
+    if isinstance(err, InvalidAnswerError):
+        return str(err)
     return f"{type(err).__name__}: {err}"
 
 
@@ -94,10 +101,12 @@ def _parse_fdsn_text(text: str, lat: float, lon: float, hass: HomeAssistant) -> 
     """Parse the FDSN 'text' format (pipe-separated, header starts with '#')."""
     quakes: dict[str, dict] = {}
     lines = [line for line in text.strip().splitlines() if line.strip()]
-    if len(lines) <= 1:
-        return quakes
+    if not lines:
+        return quakes  # nothing in the time window: the service sends an empty body
 
     header = [h.lstrip("#").strip() for h in lines[0].split("|")]
+    if not {"EventID", "Latitude", "Longitude"} <= set(header):
+        raise InvalidAnswerError("the answer is not earthquake data")
     for line in lines[1:]:
         cols = line.split("|")
         if len(cols) != len(header):
@@ -138,7 +147,17 @@ def _parse_fdsn_text(text: str, lat: float, lon: float, hass: HomeAssistant) -> 
             "place": row.get("EventLocationName") or t("unknown_place", hass),
             "distance_km": round(_haversine_km(lat, lon, lat_e, lon_e), 1),
         }
+    if len(lines) > 1 and not quakes:
+        raise InvalidAnswerError("none of the earthquakes in the answer is readable")
     return quakes
+
+
+def quake_time(quake: dict) -> datetime | None:
+    """Origin time of an earthquake record in UTC."""
+    parsed = dt_util.parse_datetime(quake.get("time") or "")
+    if parsed is None:
+        return None
+    return dt_util.as_utc(parsed) if parsed.tzinfo else parsed.replace(tzinfo=dt_util.UTC)
 
 
 async def async_fetch_quakes(
@@ -216,8 +235,8 @@ class SedEarthquakesCoordinator(DataUpdateCoordinator[dict]):
                 data[CONF_MIN_MAGNITUDE],
                 data[CONF_DAYS],
             )
-        except (aiohttp.ClientError, TimeoutError) as err:
-            # Only transport failures are reported as unreachable, and
+        except (aiohttp.ClientError, TimeoutError, InvalidAnswerError) as err:
+            # Only transport failures and unusable answers are reported as unreachable, and
             # without the request URL (see describe_error). Anything else
             # is a programming error and propagates with its traceback
             # instead of being disguised as a connection problem.
@@ -231,3 +250,13 @@ class SedEarthquakesCoordinator(DataUpdateCoordinator[dict]):
             ) from err
         self._recovered()
         return {"quakes": quakes, "count": len(quakes)}
+
+
+def coordinator_of(hass: HomeAssistant, entity_id: str) -> SedEarthquakesCoordinator | None:
+    """The coordinator behind one of the integration's entities, None while
+    its location is not loaded."""
+    reg_entry = er.async_get(hass).async_get(entity_id)
+    if reg_entry is None or reg_entry.config_entry_id is None:
+        return None
+    entry = hass.config_entries.async_get_entry(reg_entry.config_entry_id)
+    return getattr(entry, "runtime_data", None)

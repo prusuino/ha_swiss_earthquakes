@@ -87,7 +87,7 @@
   "conditions": {
     "recent_earthquake": {
       "name": "Séisme récent",
-      "description": "Remplie tant que le séisme le plus récent d'un lieu a eu lieu au cours des dernières heures et atteint la magnitude minimale.",
+      "description": "Remplie si au moins un séisme d'un lieu a eu lieu au cours des dernières heures et atteint la magnitude minimale.",
       "fields": {
         "behavior": {
           "name": "Condition remplie si"

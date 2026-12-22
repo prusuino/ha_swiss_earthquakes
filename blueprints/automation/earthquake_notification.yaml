@@ -13,7 +13,7 @@ blueprint:
   source_url: https://github.com/prusuino/ha_swiss_earthquakes/blob/main/blueprints/automation/earthquake_notification.yaml
   author: prusuino
   homeassistant:
-    min_version: 2025.4.0
+    min_version: 2026.10.0
   input:
     latest_sensors:
       name: Latest-earthquake sensors
@@ -53,16 +53,17 @@ mode: queued
 max_exceeded: silent
 
 triggers:
-  - trigger: state
-    entity_id: !input latest_sensors
-    not_to:
-      - unknown
-      - unavailable
+  # Fires once per earthquake, not again when the SED revises it or comes
+  # back after an outage.
+  - trigger: sed_earthquakes.earthquake_detected
+    target:
+      entity_id: !input latest_sensors
+    options:
+      minimum_magnitude: !input minimum_magnitude
 
 variables:
   notify_device: !input notify_device
-  minimum_magnitude: !input minimum_magnitude
-  magnitude: "{{ trigger.to_state.attributes.magnitude }}"
+  magnitude: "{{ trigger.to_state.attributes.magnitude if trigger.to_state.attributes.magnitude is not none else '?' }}"
   place: "{{ trigger.to_state.attributes.place }}"
   depth_km: "{{ trigger.to_state.attributes.depth_km }}"
   distance_km: "{{ trigger.to_state.attributes.distance_km }}"
@@ -70,13 +71,6 @@ variables:
   message: >-
     Earthquake M {{ magnitude }} near {{ place }}, {{ distance_km }} km away,
     depth {{ depth_km }} km, at {{ when }}.
-
-conditions:
-  # A new event, not an attribute refresh of the same one, and strong enough.
-  - condition: template
-    value_template: "{{ trigger.from_state is none or trigger.from_state.state != trigger.to_state.state }}"
-  - condition: template
-    value_template: "{{ magnitude is not none and (magnitude | float(0)) >= (minimum_magnitude | float(0)) }}"
 
 actions:
   - action: "notify.mobile_app_{{ device_attr(notify_device, 'name') | slugify }}"

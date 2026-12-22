@@ -28,7 +28,7 @@ from .const import (
     DEFAULT_RADIUS_KM,
     DOMAIN,
 )
-from .coordinator import async_fetch_quakes, describe_error
+from .coordinator import InvalidAnswerError, async_fetch_quakes, describe_error
 from .device import display_radius
 from .localization import t
 
@@ -102,7 +102,7 @@ class SedEarthquakesConfigFlow(ConfigFlow, domain=DOMAIN):
                 user_input[CONF_MIN_MAGNITUDE],
                 user_input[CONF_DAYS],
             )
-        except (aiohttp.ClientError, TimeoutError) as err:
+        except (aiohttp.ClientError, TimeoutError, InvalidAnswerError) as err:
             _LOGGER.warning("Connection test to the SED service failed: %s", describe_error(err))
             errors["base"] = "cannot_connect"
         return errors

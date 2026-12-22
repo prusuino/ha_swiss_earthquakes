@@ -1,9 +1,10 @@
 """Conditions for Swiss Earthquakes (SED).
 
-"Recent earthquake" for the automation editor's condition list: the
-latest-earthquake sensor of a location holds the time of the newest event
-and its magnitude as an attribute, so an automation can ask whether an
-earthquake of at least a given magnitude happened within the last hours.
+"Recent earthquake" for the automation editor's condition list: an
+automation can ask whether an earthquake of at least a given magnitude
+happened at a location within the last hours. The latest-earthquake sensor
+stands for the location; all its earthquakes are looked at, so a strong one
+is still found after a weak aftershock.
 As with the trigger, a target that expands to other entities is narrowed to
 the sensors this integration created.
 
@@ -23,6 +24,7 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .coordinator import coordinator_of, quake_time
 
 CONF_HOURS = "hours"
 CONF_MINIMUM_MAGNITUDE = "minimum_magnitude"
@@ -66,7 +68,7 @@ else:
         }
 
     class _RecentEarthquake(EntityConditionBase):
-        """The newest earthquake of a location is at most N hours old and at
+        """One of the earthquakes of a location is at most N hours old and at
         least as strong as the minimum magnitude."""
 
         _domain_specs = LATEST_DOMAIN_SPECS
@@ -81,19 +83,22 @@ else:
         def entity_filter(self, entities: set[str]) -> set[str]:
             return _own_entities(self._hass, super().entity_filter(entities))
 
+        @property
+        def needs_polling(self) -> bool:
+            # An earthquake grows older without any state change.
+            return True
+
         def is_valid_state(self, entity_state: State) -> bool:
-            when = dt_util.parse_datetime(entity_state.state)
-            if when is None:
+            coordinator = coordinator_of(self._hass, entity_state.entity_id)
+            if coordinator is None or not coordinator.data:
                 return False
-            if dt_util.utcnow() - dt_util.as_utc(when) > self._window:
-                return False
-            if self._minimum <= 0:
-                return True
-            magnitude = entity_state.attributes.get("magnitude")
-            try:
-                return magnitude is not None and float(magnitude) >= self._minimum
-            except (TypeError, ValueError):
-                return False
+            since = dt_util.utcnow() - self._window
+            return any(
+                (when := quake_time(quake)) is not None
+                and when >= since
+                and (self._minimum <= 0 or (quake["magnitude"] is not None and quake["magnitude"] >= self._minimum))
+                for quake in coordinator.data["quakes"].values()
+            )
 
     CONDITIONS: dict[str, type[Condition]] = {"recent_earthquake": _RecentEarthquake}
 
