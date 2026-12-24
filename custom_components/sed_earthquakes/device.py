@@ -29,6 +29,8 @@ def display_radius(radius: float | int | None) -> str:
     """The radius as shown in names, without a trailing .0: the config flow
     stores it as a float, so 150 would otherwise read "150.0 km" in the
     device name while the entity ids say 150km."""
+    if radius is None:
+        return str(radius)
     try:
         value = float(radius)
     except (TypeError, ValueError):

@@ -13,9 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
-
-import voluptuous as vol
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.const import ATTR_ENTITY_ID, CONF_FOR, CONF_OPTIONS, CONF_TARGET, STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -25,8 +23,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
+try:  # Home Assistant 2026.10 and newer validate with probatio
+    import probatio as vol
+except ImportError:  # pragma: no cover - older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
+
 from .const import DOMAIN, SIGNAL_REFRESHED
 from .coordinator import SedEarthquakesCoordinator, coordinator_of, quake_time
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.trigger import NotTriggeredReasonReporter, TriggerActionRunner, TriggerConfig
 
 CONF_MINIMUM_MAGNITUDE = "minimum_magnitude"
 
@@ -37,7 +43,7 @@ LATE_PUBLICATION = timedelta(hours=24)
 QUAKE_ATTRIBUTES = ("magnitude", "magnitude_type", "depth_km", "place", "distance_km", "event_id")
 
 
-def _state_of(entity_id: str, quake: dict, shown: State | None) -> State:
+def _state_of(entity_id: str, quake: dict[str, Any], shown: State | None) -> State:
     """The entity's state for an earthquake: what it shows, or what it would
     show if this earthquake were the latest one, so that a notification
     built from trigger.to_state names the right event."""
@@ -58,7 +64,7 @@ try:
         Trigger,
     )
 except ImportError:  # Home Assistant before 2026.10: no trigger platform API
-    TRIGGERS: dict = {}
+    TRIGGERS: dict[str, type[Trigger]] = {}
 else:
     LATEST_DOMAIN_SPECS = {SENSOR_DOMAIN: DomainSpec(device_class=SensorDeviceClass.TIMESTAMP)}
 
@@ -119,7 +125,7 @@ else:
         _domain_specs = LATEST_DOMAIN_SPECS
         _schema = EARTHQUAKE_SCHEMA
 
-        def __init__(self, hass: HomeAssistant, config) -> None:
+        def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
             super().__init__(hass, config)
             self._minimum = float(self._options.get(CONF_MINIMUM_MAGNITUDE) or 0.0)
             self._behavior = self._options.get(ATTR_BEHAVIOR, BEHAVIOR_EACH)
@@ -140,7 +146,7 @@ else:
             """Take the earthquakes of a location as known, without announcing
             them: when it is seen for the first time and when its settings
             were changed (a larger radius brings old earthquakes along)."""
-            settings = dict(coordinator.config_entry.data)
+            settings = dict(coordinator.config_entry.data) if coordinator.config_entry else {}
             known = self._known.get(entity_id)
             if coordinator.data is None or (known is not None and known.settings == settings):
                 return False
@@ -152,7 +158,7 @@ else:
             )
             return True
 
-        def _new_quakes(self, entity_id: str, coordinator: SedEarthquakesCoordinator) -> list[dict]:
+        def _new_quakes(self, entity_id: str, coordinator: SedEarthquakesCoordinator) -> list[dict[str, Any]]:
             """The earthquakes to announce, the strongest first: an automation
             in single mode drops what comes while it runs."""
             known = self._known[entity_id]
@@ -189,11 +195,11 @@ else:
             quake = coordinator.data["quakes"].get(event_id)
             return quake is not None and self._strong_enough(quake["magnitude"])
 
-        async def async_attach_runner(self, run_action, *args, **kwargs) -> CALLBACK_TYPE:
+        async def async_attach_runner(self, run_action: TriggerActionRunner, *args: Any, **kwargs: Any) -> CALLBACK_TYPE:
             timers: set[CALLBACK_TYPE] = set()
 
             @callback
-            def announce(entity_id: str, quake: dict, from_state: State | None) -> None:
+            def announce(entity_id: str, quake: dict[str, Any], from_state: State | None) -> None:
                 shown = self._hass.states.get(entity_id)
                 to_state = _state_of(entity_id, quake, shown)
                 duration = self._options.get(CONF_FOR)
@@ -240,10 +246,10 @@ else:
                             announce(entity_id, quake, from_state)
 
             @callback
-            def ignore(*_args, **_kwargs) -> None:
+            def ignore(*_args: Any, **_kwargs: Any) -> None:
                 """The core's state comparison: only for the target and the trace."""
 
-            unsub_core = await super().async_attach_runner(ignore, *args, **kwargs)
+            unsub_core = await super().async_attach_runner(cast("TriggerActionRunner", ignore), *args, **kwargs)
             unsub_refreshed = async_dispatcher_connect(self._hass, SIGNAL_REFRESHED, refreshed)
 
             @callback
@@ -256,7 +262,7 @@ else:
 
             return detach
 
-        def is_valid_state(self, state: State, report_not_triggered) -> bool:
+        def is_valid_state(self, state: State, report_not_triggered: NotTriggeredReasonReporter) -> bool:
             magnitude = state.attributes.get("magnitude")
             if self._minimum > 0 and magnitude is None:
                 # The SED has not rated the event yet: it cannot pass a
@@ -264,9 +270,9 @@ else:
                 report_not_triggered("magnitude_unknown", entity_id=state.entity_id)
             return self._strong_enough(magnitude)
 
-    TRIGGERS: dict[str, type[Trigger]] = {"earthquake_detected": _EarthquakeDetected}
+    TRIGGERS = {"earthquake_detected": _EarthquakeDetected}
 
 
-async def async_get_triggers(hass: HomeAssistant) -> dict:
+async def async_get_triggers(hass: HomeAssistant) -> dict[str, type[Trigger]]:
     """Return the triggers of this integration."""
     return TRIGGERS

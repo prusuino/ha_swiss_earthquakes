@@ -12,6 +12,9 @@ import re
 import ssl
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
+from typing import Any
+
+from aiohttp import ClientTimeout
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -97,9 +100,9 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def _parse_fdsn_text(text: str, lat: float, lon: float, hass: HomeAssistant) -> dict[str, dict]:
+def _parse_fdsn_text(text: str, lat: float, lon: float, hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """Parse the FDSN 'text' format (pipe-separated, header starts with '#')."""
-    quakes: dict[str, dict] = {}
+    quakes: dict[str, dict[str, Any]] = {}
     lines = [line for line in text.strip().splitlines() if line.strip()]
     if not lines:
         return quakes  # nothing in the time window: the service sends an empty body
@@ -152,7 +155,7 @@ def _parse_fdsn_text(text: str, lat: float, lon: float, hass: HomeAssistant) -> 
     return quakes
 
 
-def quake_time(quake: dict) -> datetime | None:
+def quake_time(quake: dict[str, Any]) -> datetime | None:
     """Origin time of an earthquake record in UTC."""
     parsed = dt_util.parse_datetime(quake.get("time") or "")
     if parsed is None:
@@ -162,10 +165,10 @@ def quake_time(quake: dict) -> datetime | None:
 
 async def async_fetch_quakes(
     hass: HomeAssistant, lat: float, lon: float, radius_km: float, min_magnitude: float, days: int
-) -> dict[str, dict]:
+) -> dict[str, dict[str, Any]]:
     session = async_get_clientsession(hass)
     starttime = (dt_util.utcnow() - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
-    params = {
+    params: dict[str, str | float] = {
         "format": "text",
         "latitude": lat,
         "longitude": lon,
@@ -176,13 +179,13 @@ async def async_fetch_quakes(
         "orderby": "time",
         "limit": 200,
     }
-    async with session.get(FDSN_URL, params=params, timeout=25) as resp:
+    async with session.get(FDSN_URL, params=params, timeout=ClientTimeout(total=25)) as resp:
         resp.raise_for_status()
         text = await resp.text()
     return _parse_fdsn_text(text, lat, lon, hass)
 
 
-class SedEarthquakesCoordinator(DataUpdateCoordinator[dict]):
+class SedEarthquakesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetches current earthquakes within the configured radius/time window."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -224,7 +227,7 @@ class SedEarthquakesCoordinator(DataUpdateCoordinator[dict]):
             self._failures = 0
             ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
 
-    async def _async_update_data(self) -> dict:
+    async def _async_update_data(self) -> dict[str, Any]:
         data = self._entry.data
         try:
             quakes = await async_fetch_quakes(

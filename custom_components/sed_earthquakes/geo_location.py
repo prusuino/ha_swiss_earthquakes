@@ -10,6 +10,7 @@ place so their marker follows revisions and the coordinator's availability).
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.config_entries import ConfigEntry
@@ -94,7 +95,7 @@ def _migrate_marker_registry(registry: er.EntityRegistry, entry_id: str) -> None
 
 
 def _remove_stale_marker_registry_entries(
-    registry: er.EntityRegistry, entry_id: str, data: dict | None
+    registry: er.EntityRegistry, entry_id: str, data: dict[str, Any] | None
 ) -> None:
     """Remove this entry's registry entries of markers whose earthquake is gone.
 
@@ -156,7 +157,7 @@ def _async_remove_marker(
     entry, so the lookup can only hit this entry's own marker. A marker
     without a registry entry is removed directly, as before.
     """
-    entity_id = registry.async_get_entity_id("geo_location", DOMAIN, entity.unique_id)
+    entity_id = registry.async_get_entity_id("geo_location", DOMAIN, entity.unique_id or "")
     if entity_id is not None:
         registry.async_remove(entity_id)
         return
@@ -241,7 +242,7 @@ class SedEarthquakeEvent(GeolocationEvent):
         hass: HomeAssistant,
         coordinator: SedEarthquakesCoordinator,
         entry: ConfigEntry,
-        quake: dict,
+        quake: dict[str, Any],
     ) -> None:
         self._hass = hass
         self._coordinator = coordinator
@@ -249,7 +250,7 @@ class SedEarthquakeEvent(GeolocationEvent):
         self.entity_id = f"geo_location.{_marker_object_id(entry, quake['event_id'])}"
         self._apply(quake)
 
-    def _apply(self, quake: dict) -> None:
+    def _apply(self, quake: dict[str, Any]) -> None:
         """Take over the values of an earthquake record."""
         self._quake = quake
         magnitude = quake.get("magnitude")
@@ -264,7 +265,7 @@ class SedEarthquakeEvent(GeolocationEvent):
         self._attr_icon = _icon_for_magnitude(magnitude)
 
     @callback
-    def async_apply_revision(self, quake: dict) -> None:
+    def async_apply_revision(self, quake: dict[str, Any]) -> None:
         """Follow a revised version of this event and republish the state.
 
         The unique_id and the entity_id are derived from the event ID and stay
@@ -289,7 +290,7 @@ class SedEarthquakeEvent(GeolocationEvent):
         return self._coordinator.last_update_success
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         return {
             "magnitude": self._quake.get("magnitude"),
             "magnitude_type": self._quake.get("magnitude_type"),

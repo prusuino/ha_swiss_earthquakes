@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 — 2026-12-24
+
+- **Quality scale: Platinum.** The whole code is typed and checked by mypy in strict mode on every push (the last open rule, `strict-typing`). Nothing changes in what the integration does: entities, ids, attributes and settings are as before.
+
 ## 1.12.0 — 2026-12-22
 
 - **Fixed: a strong earthquake was missed when an aftershock followed before the next refresh.** The trigger *Earthquake detected* now looks at every earthquake, also at one published late or rated higher afterwards, and fires once for each, the strongest first.

@@ -1,10 +1,14 @@
 """Extra sensors: earthquake count + latest earthquake within the configured radius/time window."""
 from __future__ import annotations
 
+from typing import Any
+
+from datetime import datetime
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
@@ -32,7 +36,7 @@ async def async_setup_entry(
     )
 
 
-def _latest(quakes: list[dict]) -> dict | None:
+def _latest(quakes: list[dict[str, Any]]) -> dict[str, Any] | None:
     return max((q for q in quakes if q.get("time")), key=lambda q: q["time"], default=None)
 
 
@@ -52,16 +56,17 @@ class SedEarthquakeCountSensor(CoordinatorEntity[SedEarthquakesCoordinator], Sen
         self._hass_ref = hass
         self._attr_unique_id = f"{entry.entry_id}_count"
         self._attr_device_info = device_info(hass, entry)
-        radius = entry.data.get(CONF_RADIUS_KM)
+        radius = entry.data[CONF_RADIUS_KM]
         # Suggested id only (see entry_suffix): existing entities keep theirs.
         self.entity_id = f"sensor.sed_earthquakes_count_{round(radius)}km_{entry_suffix(entry)}"
 
     @property
-    def native_value(self):
-        return (self.coordinator.data or {}).get("count", 0)
+    def native_value(self) -> StateType:
+        result: StateType = (self.coordinator.data or {}).get("count", 0)
+        return result
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         quakes = list((self.coordinator.data or {}).get("quakes", {}).values())
         strongest = max(
             (q for q in quakes if q.get("magnitude") is not None),
@@ -97,15 +102,15 @@ class SedLatestEarthquakeSensor(CoordinatorEntity[SedEarthquakesCoordinator], Se
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_latest"
         self._attr_device_info = device_info(hass, entry)
-        radius = entry.data.get(CONF_RADIUS_KM)
+        radius = entry.data[CONF_RADIUS_KM]
         self.entity_id = f"sensor.sed_earthquakes_latest_{round(radius)}km_{entry_suffix(entry)}"
 
-    def _quake(self) -> dict | None:
+    def _quake(self) -> dict[str, Any] | None:
         quakes = list((self.coordinator.data or {}).get("quakes", {}).values())
         return _latest(quakes)
 
     @property
-    def native_value(self):
+    def native_value(self) -> datetime | None:
         q = self._quake()
         if not q or not q.get("time"):
             return None
@@ -115,7 +120,7 @@ class SedLatestEarthquakeSensor(CoordinatorEntity[SedEarthquakesCoordinator], Se
         return dt_util.as_utc(parsed) if parsed.tzinfo else parsed.replace(tzinfo=dt_util.UTC)
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         q = self._quake()
         if not q:
             return {}
@@ -152,16 +157,16 @@ class SedLatestEarthquakeSummarySensor(
         self._hass_ref = hass
         self._attr_unique_id = f"{entry.entry_id}_latest_summary"
         self._attr_device_info = device_info(hass, entry)
-        radius = entry.data.get(CONF_RADIUS_KM)
+        radius = entry.data[CONF_RADIUS_KM]
         self.entity_id = (
             f"sensor.sed_earthquakes_latest_summary_{round(radius)}km_{entry_suffix(entry)}"
         )
 
-    def _quake(self) -> dict | None:
+    def _quake(self) -> dict[str, Any] | None:
         quakes = list((self.coordinator.data or {}).get("quakes", {}).values())
         return _latest(quakes)
 
-    def _local_time_str(self, q: dict) -> str | None:
+    def _local_time_str(self, q: dict[str, Any]) -> str | None:
         parsed = dt_util.parse_datetime(q.get("time") or "")
         if parsed is None:
             return None
@@ -170,7 +175,7 @@ class SedLatestEarthquakeSummarySensor(
         return dt_util.as_local(parsed).strftime(t("summary_date_format", self._hass_ref))
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         q = self._quake()
         if not q:
             return None
@@ -184,7 +189,7 @@ class SedLatestEarthquakeSummarySensor(
         return " · ".join(parts)
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         q = self._quake()
         if not q:
             return {}

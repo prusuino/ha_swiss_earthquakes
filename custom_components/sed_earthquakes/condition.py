@@ -14,8 +14,7 @@ version the module still imports, but offers no conditions.
 from __future__ import annotations
 
 from datetime import timedelta
-
-import voluptuous as vol
+from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.const import CONF_FOR, CONF_OPTIONS, CONF_TARGET
@@ -23,8 +22,16 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.util import dt as dt_util
 
+try:  # Home Assistant 2026.10 and newer validate with probatio
+    import probatio as vol
+except ImportError:  # pragma: no cover - older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
+
 from .const import DOMAIN
 from .coordinator import coordinator_of, quake_time
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.condition import ConditionConfig
 
 CONF_HOURS = "hours"
 CONF_MINIMUM_MAGNITUDE = "minimum_magnitude"
@@ -39,7 +46,7 @@ try:
         EntityConditionBase,
     )
 except ImportError:  # Home Assistant before 2026.11: no condition platform API
-    CONDITIONS: dict = {}
+    CONDITIONS: dict[str, type[Condition]] = {}
 else:
     LATEST_DOMAIN_SPECS = {SENSOR_DOMAIN: DomainSpec(device_class=SensorDeviceClass.TIMESTAMP)}
 
@@ -74,7 +81,7 @@ else:
         _domain_specs = LATEST_DOMAIN_SPECS
         _schema = RECENT_SCHEMA
 
-        def __init__(self, hass: HomeAssistant, config) -> None:
+        def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
             super().__init__(hass, config)
             options = config.options or {}
             self._window = timedelta(hours=float(options.get(CONF_HOURS) or 24))
@@ -100,9 +107,9 @@ else:
                 for quake in coordinator.data["quakes"].values()
             )
 
-    CONDITIONS: dict[str, type[Condition]] = {"recent_earthquake": _RecentEarthquake}
+    CONDITIONS = {"recent_earthquake": _RecentEarthquake}
 
 
-async def async_get_conditions(hass: HomeAssistant) -> dict:
+async def async_get_conditions(hass: HomeAssistant) -> dict[str, type[Condition]]:
     """Return the conditions of this integration."""
     return CONDITIONS
